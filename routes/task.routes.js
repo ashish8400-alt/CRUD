@@ -8,12 +8,22 @@ import {
     deleteTask
 } from "../controllers/task.controller.js";
 
+import { validate } from "../middleware/validate.middleware.js";
+
+
+import {
+    createTaskSchema,
+    updateTaskSchema
+} from "../validators/task.validation.js";
+
+
+
 const router = express.Router();
 
-router.post("/", createTask);
+router.post("/", validate(createTaskSchema), createTask);
 router.get("/", getAllTasks);
 router.get("/:id", getSingleTask);
-router.patch("/:id", updateTask);
+router.patch("/:id", validate(updateTaskSchema), updateTask);
 router.delete("/:id", deleteTask);
 
 
