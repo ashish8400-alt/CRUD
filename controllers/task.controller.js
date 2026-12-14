@@ -18,10 +18,7 @@ export const createTask = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        });
+       next(error);
     }
 };
 
@@ -37,10 +34,7 @@ export const getAllTasks = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        });
+      next(error);
     }
 };
 
@@ -65,10 +59,7 @@ export const getSingleTask = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        });
+        next(error);
     }
 };
 
@@ -101,10 +92,11 @@ export const updateTask = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        });
+        // res.status(500).json({
+        //     success: false,
+        //     message: error.message
+        // });
+        next(error);
     }
 };
 
@@ -129,10 +121,11 @@ export const deleteTask = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        });
+        // res.status(500).json({
+        //     success: false,
+        //     message: error.message
+        // });
+        next(error);
     }
 };
 
