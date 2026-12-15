@@ -8,7 +8,9 @@ export const createTask = async (req, res) => {
             title,
             description,
             priority,
-            dueDate
+            dueDate,
+            user: req.user.id
+
         });
 
         res.status(201).json({
@@ -25,7 +27,9 @@ export const createTask = async (req, res) => {
 
 export const getAllTasks = async (req, res) => {
     try {
-        const tasks = await Task.find();
+        const tasks = await Task.find({
+    user: req.user.id
+});
 
         res.status(200).json({
             success: true,
@@ -44,7 +48,10 @@ export const getSingleTask = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const task = await Task.findById(id);
+        const task = await Task.findOne({
+    _id: req.params.id,
+    user: req.user.id
+});
 
         if (!task) {
             return res.status(404).json({
@@ -69,14 +76,14 @@ export const updateTask = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const task = await Task.findByIdAndUpdate(
-            id,
-            req.body,
-            {
-                new: true,
-                runValidators: true
-            }
-        );
+     const task = await Task.findOneAndUpdate(
+    {
+        _id: req.params.id,
+        user: req.user.id
+    },
+    req.body,
+    { new: true }
+);
 
         if (!task) {
             return res.status(404).json({
@@ -106,7 +113,10 @@ export const deleteTask = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const task = await Task.findByIdAndDelete(id);
+       const task = await Task.findOneAndDelete({
+    _id: req.params.id,
+    user: req.user.id
+});
 
         if (!task) {
             return res.status(404).json({

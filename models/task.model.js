@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+
+
 const taskSchema = new mongoose.Schema(
     {
         title: {
@@ -19,6 +21,11 @@ const taskSchema = new mongoose.Schema(
         enum: ["low", "medium", "high"],
         default: "low"
     },
+    user: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true
+},
     dueDate: {
         type: Date
     }

@@ -10,6 +10,8 @@ import {
 
 import { validate } from "../middleware/validate.middleware.js";
 
+import authMiddleware from "../middleware/auth.middleware.js";
+
 
 import {
     createTaskSchema,
@@ -20,11 +22,16 @@ import {
 
 const router = express.Router();
 
-router.post("/", validate(createTaskSchema), createTask);
-router.get("/", getAllTasks);
-router.get("/:id", getSingleTask);
-router.patch("/:id", validate(updateTaskSchema), updateTask);
-router.delete("/:id", deleteTask);
+
+router.post("/", authMiddleware, validate(createTaskSchema), createTask);
+
+router.get("/", authMiddleware, getAllTasks);
+
+router.get("/:id", authMiddleware, getSingleTask);
+
+router.patch("/:id", authMiddleware, validate(updateTaskSchema), updateTask);
+
+router.delete("/:id", authMiddleware, deleteTask);
 
 
 export default router;
