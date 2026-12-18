@@ -78,20 +78,75 @@ export const login = async (req, res, next) => {
         }
 
         // Generate JWT
-        const token = jwt.sign(
-            { id: user._id },
-            process.env.JWT_SECRET,
-            { expiresIn: "1d" }
-        );
+        // const token = jwt.sign(
+        //     { id: user._id },
+        //     process.env.JWT_SECRET,
+        //     { expiresIn: "1d" }
+        // );
+
+
+        // Access Token
+const accessToken = jwt.sign(
+    { id: user._id },
+    process.env.JWT_SECRET,
+    { expiresIn: "15m" }
+);
+
+// Refresh Token
+const refreshToken = jwt.sign(
+    { id: user._id },
+    process.env.JWT_REFRESH_SECRET,
+    { expiresIn: "7d" }
+);
 
         res.status(200).json({
             success: true,
             message: "Login successful",
-            token
+            // token
+            accessToken,
+    refreshToken
         });
 
     } catch (error) {
         next(error);
     }
 
+};
+
+
+
+
+export const refreshAccessToken = async (req, res, next) => {
+    try {
+        const { refreshToken } = req.body;
+
+        if (!refreshToken) {
+            return res.status(401).json({
+                success: false,
+                message: "Refresh token required"
+            });
+        }
+
+        const decoded = jwt.verify(
+            refreshToken,
+            process.env.JWT_REFRESH_SECRET
+        );
+
+        const newAccessToken = jwt.sign(
+            { id: decoded.id },
+            process.env.JWT_SECRET,
+            { expiresIn: "15m" }
+        );
+
+        res.status(200).json({
+            success: true,
+            accessToken: newAccessToken
+        });
+
+    } catch (error) {
+        return res.status(401).json({
+            success: false,
+            message: "Invalid or expired refresh token"
+        });
+    }
 };
