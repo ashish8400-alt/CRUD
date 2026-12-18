@@ -1,7 +1,7 @@
 import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-
+import crypto from "crypto";
 
 
 
@@ -44,7 +44,6 @@ export const register = async (req, res, next) => {
     }
 
 };
-
 
 
 
@@ -99,6 +98,15 @@ const refreshToken = jwt.sign(
     { expiresIn: "7d" }
 );
 
+const refreshTokenHash = crypto
+    .createHash("sha256")
+    .update(refreshToken)
+    .digest("hex");
+
+user.refreshTokenHash = refreshTokenHash;
+
+await user.save();
+
         res.status(200).json({
             success: true,
             message: "Login successful",
@@ -115,7 +123,6 @@ const refreshToken = jwt.sign(
 
 
 
-
 export const refreshAccessToken = async (req, res, next) => {
     try {
         const { refreshToken } = req.body;
@@ -127,11 +134,37 @@ export const refreshAccessToken = async (req, res, next) => {
             });
         }
 
+        // Verify Refresh Token
         const decoded = jwt.verify(
             refreshToken,
             process.env.JWT_REFRESH_SECRET
         );
 
+        // Find User
+        const user = await User.findById(decoded.id);
+
+        if (!user || !user.refreshTokenHash) {
+            return res.status(401).json({
+                success: false,
+                message: "Refresh token not found"
+            });
+        }
+
+        // Hash incoming Refresh Token
+        const refreshTokenHash = crypto
+            .createHash("sha256")
+            .update(refreshToken)
+            .digest("hex");
+
+        // Compare stored hash
+        if (refreshTokenHash !== user.refreshTokenHash) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid refresh token"
+            });
+        }
+
+        // Generate New Access Token
         const newAccessToken = jwt.sign(
             { id: decoded.id },
             process.env.JWT_SECRET,
@@ -148,5 +181,58 @@ export const refreshAccessToken = async (req, res, next) => {
             success: false,
             message: "Invalid or expired refresh token"
         });
+    }
+};
+
+
+
+
+export const logout = async (req, res, next) => {
+    try {
+        const { refreshToken } = req.body;
+
+        if (!refreshToken) {
+            return res.status(400).json({
+                success: false,
+                message: "Refresh token required"
+            });
+        }
+
+        const decoded = jwt.verify(
+            refreshToken,
+            process.env.JWT_REFRESH_SECRET
+        );
+
+        const user = await User.findById(decoded.id);
+
+        if (!user || !user.refreshTokenHash) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid refresh token"
+            });
+        }
+
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(refreshToken)
+            .digest("hex");
+
+        if (tokenHash !== user.refreshTokenHash) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid refresh token"
+            });
+        }
+
+        user.refreshTokenHash = null;
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Logout successful"
+        });
+
+    } catch (error) {
+        next(error);
     }
 };

@@ -16,8 +16,16 @@ const userSchema = new mongoose.Schema({
     password: {
         type: String,
         required: true
-    }
-
+    },
+    refreshTokenHash: {
+    type: String,
+    default: null
+},
+role: {
+    type: String,
+    enum: ["USER", "ADMIN"],
+    default: "USER"
+}
 }, {
     timestamps: true
 });
