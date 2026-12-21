@@ -2,6 +2,7 @@ import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
+import { sendEmail } from "../utils/sendEmail.js";
 
 
 
@@ -230,6 +231,105 @@ export const logout = async (req, res, next) => {
         return res.status(200).json({
             success: true,
             message: "Logout successful"
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+
+
+export const forgotPassword = async (req, res, next) => {
+    try {
+        const { email } = req.body;
+
+        const user = await User.findOne({ email });
+
+        if (!user) {
+            return res.status(200).json({
+                success: true,
+                message: "If the email exists, a reset link will be sent"
+            });
+        }
+
+        const resetToken = crypto.randomBytes(32).toString("hex");
+
+        const hashedToken = crypto
+            .createHash("sha256")
+            .update(resetToken)
+            .digest("hex");
+
+        user.resetPasswordToken = hashedToken;
+
+        user.resetPasswordExpiry = Date.now() + 10 * 60 * 1000;
+
+        await user.save();
+
+        // Email sending logic yahan add karenge
+        const resetLink = `${process.env.CLIENT_URL}/reset-password?token=${resetToken}`;
+
+await sendEmail(
+    user.email,
+    "Password Reset Request",
+    `Click here to reset your password: ${resetLink}
+
+This link will expire in 10 minutes.`
+);
+
+        res.status(200).json({
+            success: true,
+            message: "If the email exists, a reset link will be sent"
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+export const resetPassword = async (req, res, next) => {
+    try {
+        const { token, newPassword } = req.body;
+
+        if (!token || !newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Token and new password are required"
+            });
+        }
+
+        const hashedToken = crypto
+            .createHash("sha256")
+            .update(token)
+            .digest("hex");
+
+        const user = await User.findOne({
+            resetPasswordToken: hashedToken,
+            resetPasswordExpiry: { $gt: Date.now() }
+        });
+
+        if (!user) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid or expired reset token"
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        user.password = hashedPassword;
+        user.resetPasswordToken = null;
+        user.resetPasswordExpiry = null;
+
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Password reset successful"
         });
 
     } catch (error) {

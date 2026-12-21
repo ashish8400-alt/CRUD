@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+
+
 const userSchema = new mongoose.Schema({
 
     name: {
@@ -19,6 +21,15 @@ const userSchema = new mongoose.Schema({
     },
     refreshTokenHash: {
     type: String,
+    default: null
+},
+resetPasswordToken: {
+    type: String,
+    default: null
+},
+
+resetPasswordExpiry: {
+    type: Date,
     default: null
 },
 role: {
