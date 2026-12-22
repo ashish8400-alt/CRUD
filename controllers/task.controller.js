@@ -46,6 +46,7 @@ export const createTask = async (req, res) => {
 //Pagination   
 export const getAllTasks = async (req, res, next) => {
     try {
+        
         const page = Number(req.query.page) || 1;
         const limit = Number(req.query.limit) || 10;
 
@@ -69,8 +70,8 @@ export const getAllTasks = async (req, res, next) => {
 
         const tasks = await Task.find(
             // {user: req.user.id}
-             filter
-    )
+             filter )
+     .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit);
 
@@ -78,6 +79,16 @@ export const getAllTasks = async (req, res, next) => {
             // {user: req.user.id}
              filter
         );
+
+        //Searching
+        const { search } = req.query;
+        if (search) {
+    filter.title = {
+        $regex: search,
+        $options: "i"
+    };
+}
+
 
         res.status(200).json({
             success: true,
