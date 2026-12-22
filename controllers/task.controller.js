@@ -202,3 +202,39 @@ export const deleteTask = async (req, res) => {
 };
 
 
+//Multer for file upload
+export const uploadTaskFile = async (req, res, next) => {
+    try {
+        const task = await Task.findOne({
+            _id: req.params.id,
+            user: req.user.id
+        });
+
+        if (!task) {
+            return res.status(404).json({
+                success: false,
+                message: "Task not found"
+            });
+        }
+
+        if (!req.file) {
+            return res.status(400).json({
+                success: false,
+                message: "Please upload a file"
+            });
+        }
+
+        task.file = req.file.path;
+
+        await task.save();
+
+        res.status(200).json({
+            success: true,
+            message: "File attached to task successfully",
+            task
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};

@@ -26,6 +26,10 @@ const taskSchema = new mongoose.Schema(
     ref: "User",
     required: true
 },
+file: {
+    type: String,
+    default: null
+},
     dueDate: {
         type: Date
     }
