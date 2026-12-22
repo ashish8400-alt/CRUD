@@ -25,22 +25,73 @@ export const createTask = async (req, res) => {
 };
 
 
-export const getAllTasks = async (req, res) => {
+// export const getAllTasks = async (req, res) => {
+//     try {
+//         const tasks = await Task.find({
+//     user: req.user.id
+// });
+
+//         res.status(200).json({
+//             success: true,
+//             totalTasks: tasks.length,
+//             tasks
+//         });
+
+//     } catch (error) {
+//       next(error);
+//     }
+// };
+
+
+//Pagination   
+export const getAllTasks = async (req, res, next) => {
     try {
-        const tasks = await Task.find({
-    user: req.user.id
-});
+        const page = Number(req.query.page) || 1;
+        const limit = Number(req.query.limit) || 10;
+
+        const skip = (page - 1) * limit;
+
+         // Filtering
+        const { status, priority } = req.query;
+
+        const filter = {
+            user: req.user.id
+        };
+
+        if (status) {
+            filter.status = status;
+        }
+
+        if (priority) {
+            filter.priority = priority;
+        }
+
+
+        const tasks = await Task.find(
+            // {user: req.user.id}
+             filter
+    )
+        .skip(skip)
+        .limit(limit);
+
+        const totalTasks = await Task.countDocuments(
+            // {user: req.user.id}
+             filter
+        );
 
         res.status(200).json({
             success: true,
-            totalTasks: tasks.length,
+            totalTasks,
+            currentPage: page,
+            totalPages: Math.ceil(totalTasks / limit),
             tasks
         });
 
     } catch (error) {
-      next(error);
+        next(error);
     }
 };
+
 
 
 
