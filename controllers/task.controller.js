@@ -1,7 +1,7 @@
 import Task from "../models/task.model.js";
 import cloudinary from "../config/cloudinary.js";
 import { unlink } from "node:fs/promises";
-
+import mongoose from "mongoose";
 
 export const createTask = async (req, res) => {
     try {
@@ -71,9 +71,8 @@ export const getAllTasks = async (req, res, next) => {
         }
 
 
-        const tasks = await Task.find(
-            // {user: req.user.id}
-             filter )
+        const tasks = await Task.find(filter)
+    .populate("user", "name email")
      .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit);
@@ -109,7 +108,7 @@ export const getAllTasks = async (req, res, next) => {
 
 
 
-export const getSingleTask = async (req, res) => {
+export const getSingleTask = async (req, res,next) => {
     try {
         const { id } = req.params;
 
@@ -137,7 +136,7 @@ export const getSingleTask = async (req, res) => {
 
 
 
-export const updateTask = async (req, res) => {
+export const updateTask = async (req, res,next) => {
     try {
         const { id } = req.params;
 
@@ -174,7 +173,7 @@ export const updateTask = async (req, res) => {
 
 
 
-export const deleteTask = async (req, res) => {
+export const deleteTask = async (req, res,next) => {
     try {
         const { id } = req.params;
 
@@ -243,6 +242,7 @@ export const deleteTask = async (req, res) => {
 // };
 
 
+
 //Cloudinary
 export const uploadTaskFile = async (req, res, next) => {
     try {
@@ -291,7 +291,7 @@ export const uploadTaskFile = async (req, res, next) => {
 };
 
 
-
+// Delete files from cloudinary
 export const deleteTaskFile = async (req, res, next) => {
     try {
         const task = await Task.findOne({
@@ -329,6 +329,90 @@ export const deleteTaskFile = async (req, res, next) => {
         res.status(200).json({
             success: true,
             message: "File deleted successfully"
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+// MongoDB Aggregation Pipeline
+// Simple language mein, Aggregation ka use database ke data ko process karke useful information nikalne ke liye hota hai
+
+
+// Isko ek factory ki tarah samjho.
+
+// Data alag-alag stages se pass hota hai:
+// 1. $match → Data filter karna.
+// 2. $group → Data ko groups mein divide karna.
+// 3. $sort → Data sort karna.
+// 4. $project → Required fields dikhana.
+
+export const getTaskStats = async (req, res, next) => {
+    try {
+        const stats = await Task.aggregate([
+            {
+                $match: {
+                    user: new mongoose.Types.ObjectId(req.user.id)
+                }
+            },
+            {
+                $group: {
+                    _id: "$status",
+                    total: { $sum: 1 }
+                }
+            },
+            {
+                $sort: {
+                    total: -1
+                }
+            },
+            {
+                $project: {
+                    _id: 0,
+                    status: "$_id",
+                    total: 1
+                }
+            }
+        ]);
+
+        res.status(200).json({
+            success: true,
+            stats
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+export const getPriorityStats = async (req, res, next) => {
+    try {
+        const stats = await Task.aggregate([
+            {
+                $match: {
+                    user: new mongoose.Types.ObjectId(req.user.id)
+                }
+            },
+            {
+                $group: {
+                    _id: "$priority",
+                    total: { $sum: 1 }
+                }
+            },
+            {
+                $sort: {
+                    total: -1
+                }
+            }
+        ]);
+
+        res.status(200).json({
+            success: true,
+            stats
         });
 
     } catch (error) {

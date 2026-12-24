@@ -5,7 +5,7 @@ import {
     getAllTasks,
     getSingleTask,
     updateTask,
-    deleteTask, deleteTaskFile
+    deleteTask, deleteTaskFile, getTaskStats, getPriorityStats
 } from "../controllers/task.controller.js";
 
 import { validate } from "../middleware/validate.middleware.js";
@@ -28,6 +28,12 @@ router.post("/", authMiddleware, validate(createTaskSchema), createTask);
 
 router.get("/", authMiddleware, getAllTasks);
 
+
+
+router.get("/stats", authMiddleware, getTaskStats);
+
+router.get("/priority-stats", authMiddleware, getPriorityStats);
+
 router.get("/:id", authMiddleware, getSingleTask);
 
 router.patch("/:id", authMiddleware, validate(updateTaskSchema), updateTask);
@@ -45,6 +51,7 @@ router.post("/upload",authMiddleware, upload.single("file"), (req, res) => {
 );
 
 
+
 //single file upload
 router.post("/:id/upload", authMiddleware, upload.single("file"), uploadTaskFile);
 
@@ -59,5 +66,9 @@ router.post("/:id/upload", authMiddleware, upload.single("file"), uploadTaskFile
 // );
 
 router.delete( "/:id/file",authMiddleware, deleteTaskFile);
+
+
+
+
 
 export default router;
