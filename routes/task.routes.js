@@ -5,7 +5,7 @@ import {
     getAllTasks,
     getSingleTask,
     updateTask,
-    deleteTask
+    deleteTask, deleteTaskFile
 } from "../controllers/task.controller.js";
 
 import { validate } from "../middleware/validate.middleware.js";
@@ -44,7 +44,20 @@ router.post("/upload",authMiddleware, upload.single("file"), (req, res) => {
     }
 );
 
+
+//single file upload
 router.post("/:id/upload", authMiddleware, upload.single("file"), uploadTaskFile);
 
+
+//multiple file upload
+
+// router.post(
+//     "/:id/upload",
+//     authMiddleware,
+//     upload.array("files", 5),
+//     uploadTaskFile
+// );
+
+router.delete( "/:id/file",authMiddleware, deleteTaskFile);
 
 export default router;

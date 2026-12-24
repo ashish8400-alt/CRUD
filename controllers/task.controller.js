@@ -270,6 +270,9 @@ export const uploadTaskFile = async (req, res, next) => {
 
         // Save Cloudinary URL
         task.file = result.secure_url;
+        task.filePublicId = result.public_id;
+        task.fileResourceType = result.resource_type;
+
 
         await task.save();
           
@@ -280,6 +283,52 @@ export const uploadTaskFile = async (req, res, next) => {
             message: "File uploaded to Cloudinary successfully",
             file: result.secure_url,
             task
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+export const deleteTaskFile = async (req, res, next) => {
+    try {
+        const task = await Task.findOne({
+            _id: req.params.id,
+            user: req.user.id
+        });
+
+        if (!task) {
+            return res.status(404).json({
+                success: false,
+                message: "Task not found"
+            });
+        }
+
+        if (!task.filePublicId) {
+            return res.status(404).json({
+                success: false,
+                message: "No file found"
+            });
+        }
+
+        await cloudinary.uploader.destroy(
+            task.filePublicId,
+            {
+                resource_type: task.fileResourceType || "image"
+            }
+        );
+
+        task.file = null;
+        task.filePublicId = null;
+        task.fileResourceType = null;
+
+        await task.save();
+
+        res.status(200).json({
+            success: true,
+            message: "File deleted successfully"
         });
 
     } catch (error) {

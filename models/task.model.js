@@ -26,7 +26,22 @@ const taskSchema = new mongoose.Schema(
     ref: "User",
     required: true
 },
+// for single file upload
 file: {
+    type: String,
+    default: null
+},
+
+//for multiple files upload
+// files: {
+//     type: [String],
+//     default: []
+// },
+filePublicId: {
+    type: String,
+    default: null
+},
+fileResourceType: {
     type: String,
     default: null
 },
