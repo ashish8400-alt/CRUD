@@ -50,6 +50,12 @@ fileResourceType: {
     }
    } , { timestamps: true });
 
+   // Indexing (Yahan add karo)
+taskSchema.index({
+    user: 1,
+    status: 1
+});
+
 
 const Task = mongoose.model("Task", taskSchema);
 export default Task;

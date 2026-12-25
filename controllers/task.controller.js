@@ -49,14 +49,13 @@ export const createTask = async (req, res) => {
 //Pagination   
 export const getAllTasks = async (req, res, next) => {
     try {
-        
+        // Pagination
         const page = Number(req.query.page) || 1;
         const limit = Number(req.query.limit) || 10;
-
         const skip = (page - 1) * limit;
 
-         // Filtering
-        const { status, priority } = req.query;
+        // Filtering
+        const { status, priority, search } = req.query;
 
         const filter = {
             user: req.user.id
@@ -70,27 +69,32 @@ export const getAllTasks = async (req, res, next) => {
             filter.priority = priority;
         }
 
-
-        const tasks = await Task.find(filter)
-    .populate("user", "name email")
-     .sort({ createdAt: -1, _id: -1 })
-        .skip(skip)
-        .limit(limit);
-
-        const totalTasks = await Task.countDocuments(
-            // {user: req.user.id}
-             filter
-        );
-
-        //Searching
-        const { search } = req.query;
+        // Searching
         if (search) {
-    filter.title = {
-        $regex: search,
-        $options: "i"
-    };
-}
+            filter.title = {
+                $regex: search,
+                $options: "i"
+            };
+        }
 
+        // Get Tasks
+        const tasks = await Task.find(filter)
+            .populate("user", "name email")
+            .sort({ createdAt: -1, _id: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        // Total Tasks
+        const totalTasks = await Task.countDocuments(filter);
+
+
+        //explan() topic hai ye batata hai kitne jagah se methods hamara gujara hai 
+// const result = await Task.find({
+//     user: req.user.id,
+//     status: "pending"
+// }).explain("executionStats");
+
+// console.log(JSON.stringify(result, null, 2));
 
         res.status(200).json({
             success: true,
@@ -104,7 +108,6 @@ export const getAllTasks = async (req, res, next) => {
         next(error);
     }
 };
-
 
 
 
@@ -348,6 +351,7 @@ export const deleteTaskFile = async (req, res, next) => {
 // 2. $group → Data ko groups mein divide karna.
 // 3. $sort → Data sort karna.
 // 4. $project → Required fields dikhana.
+
 
 export const getTaskStats = async (req, res, next) => {
     try {
