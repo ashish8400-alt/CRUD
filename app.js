@@ -1,4 +1,6 @@
 import dotenv from "dotenv";
+import redisClient from "./config/redis.js";
+
 
 dotenv.config();
 
@@ -10,13 +12,18 @@ const PORT = process.env.PORT || 6000;
 
 connectDB().then(async () => {
 
+
+     await redisClient.connect();
+
+    console.log("Redis is ready!");
+
     // Create indexes
     await Task.createIndexes();
 
     // Verify indexes
     const indexes = await Task.collection.indexes();
 
-    console.log("Task Collection Indexes:", indexes);
+    // console.log("Task Collection Indexes:", indexes);
 
     app.listen(PORT, () => {
         console.log(`Server is running on port ${PORT}`);
