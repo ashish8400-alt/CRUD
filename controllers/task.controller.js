@@ -2,6 +2,8 @@ import Task from "../models/task.model.js";
 import cloudinary from "../config/cloudinary.js";
 import { unlink } from "node:fs/promises";
 import mongoose from "mongoose";
+import redisClient from "../config/redis.js";
+
 
 export const createTask = async (req, res) => {
     try {
@@ -46,16 +48,43 @@ export const createTask = async (req, res) => {
 // };
 
 
+
 //Pagination   
+
 export const getAllTasks = async (req, res, next) => {
     try {
-        // Pagination
+        // 1. Pagination
         const page = Number(req.query.page) || 1;
         const limit = Number(req.query.limit) || 10;
         const skip = (page - 1) * limit;
 
-        // Filtering
+        // 2. Filtering
         const { status, priority, search } = req.query;
+
+        // 3. Redis Cache Key
+        const cacheKey = `tasks:${req.user.id}:${JSON.stringify([
+            page, limit, status, priority, search
+        ])}`;
+
+        console.log("\n---------- REDIS CACHE CHECK ----------");
+
+        // 4. Check Redis
+        console.log("Redis Ready:", redisClient.isReady);
+        console.log("Cache Key:", cacheKey);
+
+        // const cachedData = await redisClient.get(cacheKey);
+
+        // console.log("Cached Data:", cachedData);
+
+        // 5. Cache Hit
+        if (cachedData) {
+            console.log("Cache Hit: Data Found in Redis");
+
+            return res.status(200).json(JSON.parse(cachedData));
+        }
+
+        // 6. Cache Miss
+        console.log("Cache Miss: Fetching Data from MongoDB");
 
         const filter = {
             user: req.user.id
@@ -69,7 +98,6 @@ export const getAllTasks = async (req, res, next) => {
             filter.priority = priority;
         }
 
-        // Searching
         if (search) {
             filter.title = {
                 $regex: search,
@@ -77,37 +105,54 @@ export const getAllTasks = async (req, res, next) => {
             };
         }
 
-        // Get Tasks
+        // 7. Get Tasks from MongoDB
         const tasks = await Task.find(filter)
             .populate("user", "name email")
             .sort({ createdAt: -1, _id: -1 })
             .skip(skip)
             .limit(limit);
 
-        // Total Tasks
         const totalTasks = await Task.countDocuments(filter);
 
-
-        //explan() topic hai ye batata hai kitne jagah se methods hamara gujara hai 
-// const result = await Task.find({
-//     user: req.user.id,
-//     status: "pending"
-// }).explain("executionStats");
-
-// console.log(JSON.stringify(result, null, 2));
-
-        res.status(200).json({
+        // 8. Prepare Response
+        const response = {
             success: true,
             totalTasks,
             currentPage: page,
             totalPages: Math.ceil(totalTasks / limit),
             tasks
-        });
+        };
+
+        // 9. Store Response in Redis
+        const setResult = await redisClient.set(
+            cacheKey,
+            JSON.stringify(response),
+            {
+                EX: 600
+            }
+        );
+
+        console.log("SET Result:", setResult);
+
+        // 10. Immediately Verify Redis Data
+        const checkData = await redisClient.get(cacheKey);
+
+        console.log(
+            "Immediate GET:",
+            checkData ? "Data Found Successfully" : "Data Not Found"
+        );
+
+        console.log("---------- REDIS CACHE END ----------\n");
+
+        // 11. Send Response
+        return res.status(200).json(response);
 
     } catch (error) {
+        console.log("getAllTasks Error:", error.message);
         next(error);
     }
 };
+
 
 
 
