@@ -3,6 +3,7 @@ import cloudinary from "../config/cloudinary.js";
 import { unlink } from "node:fs/promises";
 import mongoose from "mongoose";
 import redisClient from "../config/redis.js";
+import { calculateSkip } from "../utils/pagination.js";
 
 
 export const createTask = async (req, res) => {
@@ -56,7 +57,8 @@ export const getAllTasks = async (req, res, next) => {
         // 1. Pagination
         const page = Number(req.query.page) || 1;
         const limit = Number(req.query.limit) || 10;
-        const skip = (page - 1) * limit;
+        // const skip = (page - 1) * limit;
+        const skip = calculateSkip(page, limit);
 
         // 2. Filtering
         const { status, priority, search } = req.query;
@@ -72,7 +74,7 @@ export const getAllTasks = async (req, res, next) => {
         console.log("Redis Ready:", redisClient.isReady);
         console.log("Cache Key:", cacheKey);
 
-        // const cachedData = await redisClient.get(cacheKey);
+        const cachedData = await redisClient.get(cacheKey);
 
         // console.log("Cached Data:", cachedData);
 
