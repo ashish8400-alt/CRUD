@@ -49,7 +49,6 @@ export const createTask = async (req, res) => {
 // };
 
 
-
 //Pagination   
 export const getAllTasks = async (req, res, next) => {
     try {
